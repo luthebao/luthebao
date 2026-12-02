@@ -1,5 +1,7 @@
 ---
 title: "Collecting reference data from the official server for MCGame"
+# Hidden: not built, so it is off the homepage, feed and sitemap and its URL returns 404.
+published: false
 date: 2026-10-17
 tags: [flash, rtmp, preservation, mcgame]
 summary: >-
