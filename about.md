@@ -19,8 +19,9 @@ write up the interesting ones here.
 - **Keeping old things alive.** Legacy formats and protocols are worth saving;
   sometimes that means forking a runtime and adding the missing piece.
 
-A few recent projects: an RTMP-capable Flash Player emulator, a self-hosted Go server for a legacy Flash MMO, a native terminal
-for the Vietnamese stock-futures market, and a multi-purpose macOS CLI. They all
+A few recent projects: an RTMP-capable Flash Player emulator, a self-hosted Go server for a legacy Flash MMO, a trading terminal
+for the Vietnamese stock-futures market that runs natively and in the browser, an astrology chart tool
+built from the same Odin code for the command line and the web, and a multi-purpose macOS CLI. They all
 have write-ups on the [home page]({{ '/' | relative_url }}#posts).
 
 ## Elsewhere
