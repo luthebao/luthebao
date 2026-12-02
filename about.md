@@ -20,8 +20,8 @@ write up the interesting ones here.
   sometimes that means forking a runtime and adding the missing piece.
 
 A few recent projects: an RTMP-capable Flash Player emulator, a self-hosted Go server for a legacy Flash MMO, a trading terminal
-for the Vietnamese stock-futures market that runs natively and in the browser, an astrology chart tool
-built from the same Odin code for the command line and the web, and a multi-purpose macOS CLI. They all
+for the Vietnamese stock-futures market that runs natively and in the browser, a web page that draws
+astrology charts entirely in the browser, and a multi-purpose macOS CLI. They all
 have write-ups on the [home page]({{ '/' | relative_url }}#posts).
 
 ## Elsewhere
