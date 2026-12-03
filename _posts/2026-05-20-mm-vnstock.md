@@ -1,16 +1,16 @@
 ---
-title: "MMStock — A trading terminal for the Vietnamese stock-futures market, native and in the browser"
+title: "MMStock — A trading terminal for the Vietnamese stock-futures market, in your browser"
 date: 2026-05-20
 tags: [odin, go, wasm, trading]
 summary: >-
   A trading terminal for the Vietnamese stock-futures market, written in Odin —
-  charts, order-flow indicators and a live feed, as a native desktop app and as
-  a WebAssembly web app, backed by a Go actor server.
+  charts, order-flow indicators and a live feed, running in the browser as a
+  WebAssembly web app, backed by a Go actor server.
 ---
 
 **MMStock** is a trading terminal for the Vietnamese stock-futures market (VN30F1M and friends). It draws candlestick charts with a live price stream, order-flow indicators such as Volume Footprint and CVD, and a full set of drawing tools.
 
-The terminal is written in [Odin](https://odin-lang.org/) on top of [Sokol](https://github.com/floooh/sokol), [Dear ImGui](https://github.com/ocornut/imgui) and [ImPlot](https://github.com/epezent/implot). The same code builds two ways: a native desktop app for macOS and Windows, and a WebAssembly build that renders through WebGL2 in the browser — the whole terminal, not a cut-down version.
+The terminal is written in [Odin](https://odin-lang.org/) on top of [Sokol](https://github.com/floooh/sokol), [Dear ImGui](https://github.com/ocornut/imgui) and [ImPlot](https://github.com/epezent/implot). It is compiled to WebAssembly and renders through WebGL2 in the browser — the whole terminal, with nothing to install.
 
 [**Open MMStock in your browser →**](https://mmstock-c3q.pages.dev)
 
@@ -21,20 +21,7 @@ The terminal is written in [Odin](https://odin-lang.org/) on top of [Sokol](http
 
 ## Get it
 
-- **Web** — [mmstock-c3q.pages.dev](https://mmstock-c3q.pages.dev). Nothing to install; works on desktop and on a phone.
-- **Desktop** — [download page](https://github.com/luthebao/luthebao/releases/tag/mmstock) with macOS and Windows builds, or one line:
-
-**macOS / Linux:**
-
-```sh
-curl -fsSL https://github.com/luthebao/luthebao/releases/download/mmstock/install.sh | sh
-```
-
-**Windows (PowerShell):**
-
-```powershell
-irm https://github.com/luthebao/luthebao/releases/download/mmstock/install.ps1 | iex
-```
+MMStock is a web app: open [mmstock-c3q.pages.dev](https://mmstock-c3q.pages.dev) in any modern browser. There is nothing to install, and it works on a computer as well as on a phone or tablet.
 
 ## What it does
 
@@ -49,8 +36,7 @@ irm https://github.com/luthebao/luthebao/releases/download/mmstock/install.ps1 |
 - **Alerts** — a BLT MACD divergence that meets its confirmation count raises an in-app toast and a system notification, once, once per bar close, or on every tick.
 - **Replay and lesson mode** — replay the market bar by bar, or let the terminal pick a random point in history, hide what comes next, and ask for an entry, stop and target before animating the rest; a result card shows the P/L and the reward-to-risk reached.
 - **Phones and tablets** — below 820 px the layout switches to a compact tier with larger tap targets and an overflow menu. Touch gets its own gesture layer: one finger pans, two fingers zoom each axis independently, a long press opens the context menu, and the price and time scales are widened to finger size.
-- **Claude integration (desktop)** — an embedded MCP server lets Claude open charts, read candles, add indicators, place drawings and take screenshots of the live terminal. A Claude Code plugin with matching skills ships alongside it.
-- **Accounts and a cloud workspace** — builds with accounts enabled ask for a GitHub or Google sign-in (through Supabase) and keep your charts, indicators and dock layout in the cloud, so they follow you between browsers and devices.
+- **Accounts and a cloud workspace** — sign in with GitHub or Google (through Supabase) to keep your charts, indicators and dock layout in the cloud, so they follow you between browsers and devices.
 
 ## Architecture
 
@@ -60,16 +46,16 @@ So MMStock is now two parts.
 
 **A Go actor server** is the only thing that talks to the market. Consumer actors ingest the feed — VPS, with DNSE added as a second, independent source — and publish normalised events over NATS JetStream. Processor and store actors build 1-minute candles and footprints and write them, along with the raw trade tape, to ClickHouse, so any past session's footprint and order history can be served on demand. A server actor fans live trades out to every connected client and answers range and symbol-search requests over one WebSocket protocol.
 
-**The Odin client** is server-only and stateless. It never contacts VPS, keeps no candle store, and holds history only in memory for the session. The only things it persists are the user config, the dock layout and the sign-in session, through a small key-value seam: files under `~/.mmstock/` on desktop, `localStorage` (or the cloud workspace) in the browser.
+**The Odin client** is server-only and stateless. It never contacts VPS, keeps no candle store, and holds history only in memory for the session. The only things it persists are the user config, the dock layout and the sign-in session, through a small key-value seam: `localStorage` in the browser, or the cloud workspace when you are signed in.
 
-## One codebase, two targets
+## From Odin to the browser
 
-The web build compiles the same Odin packages with `-target:js_wasm32` into an object file, and emscripten links it with ImGui, ImPlot and Sokol built for wasm. Getting there meant working through the places where a browser differs from a desktop:
+The web build compiles the Odin packages with `-target:js_wasm32` into an object file, and emscripten links it with ImGui, ImPlot and Sokol built for wasm. Getting there meant working through the places where a browser differs from a native program:
 
 - **No blocking.** A WebSocket reply only arrives on a later frame, so every history, footprint and search request has an async variant that delivers its result from the frame loop — exactly once, whether by reply, error, socket close or timeout.
-- **No threads.** Background work goes through a small seam that is a thread on desktop and a deferred callback on the web.
+- **No threads.** Background work goes through a small seam that runs it as a deferred callback in the browser.
 - **One heap.** Odin's own wasm allocator grew memory behind emscripten's back, which detached emscripten's views of memory and broke WebGL. Every Odin allocation now goes through emscripten's allocator.
-- **Calling conventions matter.** Any Odin procedure handed to C as a callback must use the C convention; native code tolerated the mismatch, but wasm's typed indirect calls trap on it.
+- **Calling conventions matter.** Any Odin procedure handed to C as a callback must use the C convention; a native build tolerates the mismatch, but wasm's typed indirect calls trap on it.
 - **Throttled tabs.** Browsers slow `requestAnimationFrame` to about once a second in a hidden window, so connection timers are wall-clock deadlines rather than frame counts, and the page forces a reconnect step when the tab becomes visible again.
 
 The web build is deployed to Cloudflare Pages by a GitHub Actions workflow.
@@ -80,9 +66,9 @@ For a while, a chart opened before the 09:00 open — or left open over the lunc
 
 The server now sets an explicit threshold, runs a watchdog that rebuilds missing consumers, and reports every subscription's last delivery on a health endpoint. The client got its own safety net: it knows the Vietnamese trading calendar, forces a reconnect at each session open and whenever the market is open but no tick has arrived for two minutes, and then merges the missing bars in without touching your zoom, pan or loaded history.
 
-## Why native rendering
+## Why not a regular web front end
 
-Rendering tens of thousands of bars at 60 fps with smooth pan and zoom is straightforward with ImPlot, and indicators are written to do per-frame work proportional to the visible bars only, with full-series results cached and live ticks patching the tail. Building that UI once in Odin and compiling it for both the desktop and the browser costs much less than maintaining a separate web front end.
+Rendering tens of thousands of bars at 60 fps with smooth pan and zoom is straightforward with ImPlot on WebGL2, and indicators are written to do per-frame work proportional to the visible bars only, with full-series results cached and live ticks patching the tail. Writing that UI in Odin and compiling it to WebAssembly costs much less than building the same charting engine in JavaScript.
 
 ## Status
 
