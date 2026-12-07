@@ -223,3 +223,16 @@ kbd {
   .post-nav { grid-template-columns: 1fr; }
   .post-nav__item--next { text-align: left; }
 }
+
+// Phone screenshot gallery: 4 across on wide screens, 2 across on narrow ones.
+.prose .screens {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 1.6rem 0;
+}
+.prose .screens figure { margin: 0; }
+.prose .screens img { width: 100%; border-radius: 14px; }
+@media (max-width: 640px) {
+  .prose .screens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
